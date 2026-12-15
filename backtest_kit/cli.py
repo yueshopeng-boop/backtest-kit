@@ -3,6 +3,7 @@
 Commands: synth, orb, fvg, crt, smt, vol, check. Every command reads CSVs from paths
 you pass in; nothing is hard-coded.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -12,8 +13,19 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import (OrbConfig, check_crt, check_fvg, check_ifvg, check_orb, load_ohlc, resample_ohlc, run_orb,
-               session_volatility, summarize_trades, yearly_table)
+from . import (
+    OrbConfig,
+    check_crt,
+    check_fvg,
+    check_ifvg,
+    check_orb,
+    load_ohlc,
+    resample_ohlc,
+    run_orb,
+    session_volatility,
+    summarize_trades,
+    yearly_table,
+)
 from .patterns import detect_fvgs, detect_ifvgs, evaluate_crt, evaluate_smt, summarize_crt, summarize_smt
 from .synthetic import generate_ohlc
 
@@ -113,11 +125,22 @@ def main(argv=None) -> int:
 
     df = _load(a)
     if a.cmd == "orb":
-        cfg = OrbConfig(mode=a.mode, tz=a.tz, or_start=a.or_start, or_minutes=a.or_minutes,
-                        entry_cutoff=a.entry_cutoff, exit_time=a.exit_time, rr=a.rr, side=a.side,
-                        slippage=a.slippage, commission=a.commission, point_value=a.point_value,
-                        min_or_atr_pct=a.min_or_atr_pct, max_or_atr_pct=a.max_or_atr_pct,
-                        require_narrow_prev_day=a.narrow_prev_day)
+        cfg = OrbConfig(
+            mode=a.mode,
+            tz=a.tz,
+            or_start=a.or_start,
+            or_minutes=a.or_minutes,
+            entry_cutoff=a.entry_cutoff,
+            exit_time=a.exit_time,
+            rr=a.rr,
+            side=a.side,
+            slippage=a.slippage,
+            commission=a.commission,
+            point_value=a.point_value,
+            min_or_atr_pct=a.min_or_atr_pct,
+            max_or_atr_pct=a.max_or_atr_pct,
+            require_narrow_prev_day=a.narrow_prev_day,
+        )
         tr = run_orb(df, cfg)
         _dump(summarize_trades(tr))
         print(yearly_table(tr).to_string(), file=sys.stderr)

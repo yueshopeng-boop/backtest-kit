@@ -5,12 +5,22 @@ checker must FAIL it, otherwise the tool itself would be untrustworthy.
 
     python examples/05_lookahead_checks.py
 """
+
 import sys
 
 import pandas as pd
+from backtest_kit import (
+    OrbConfig,
+    check_crt,
+    check_fvg,
+    check_ifvg,
+    check_orb,
+    load_ohlc,
+    lookahead_check,
+    resample_ohlc,
+)
+
 from _common import ensure_data
-from backtest_kit import (OrbConfig, check_crt, check_fvg, check_ifvg, check_orb, load_ohlc, lookahead_check,
-                          resample_ohlc)
 
 df = load_ohlc(ensure_data()["m1"])
 small = df.iloc[:6000]

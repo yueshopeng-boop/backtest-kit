@@ -15,6 +15,7 @@ to enter at that close. `span_extreme` is the highest high (bearish IFVG) or low
 (bullish IFVG) over the bars from the FVG's first bar through the inversion bar --
 a convenient invalidation reference; the module does not impose a stop rule.
 """
+
 from __future__ import annotations
 
 from typing import Optional
@@ -25,8 +26,9 @@ import pandas as pd
 from ..data import infer_bar_seconds
 
 
-def detect_ifvgs(df: pd.DataFrame, fvgs: pd.DataFrame, bar_seconds: Optional[int] = None,
-                 max_bars: Optional[int] = None) -> pd.DataFrame:
+def detect_ifvgs(
+    df: pd.DataFrame, fvgs: pd.DataFrame, bar_seconds: Optional[int] = None, max_bars: Optional[int] = None
+) -> pd.DataFrame:
     """Find the inversion bar of every FVG in `fvgs` (output of detect_fvgs).
 
     max_bars: optionally stop searching this many bars after bar 3.
@@ -34,8 +36,17 @@ def detect_ifvgs(df: pd.DataFrame, fvgs: pd.DataFrame, bar_seconds: Optional[int
     inversion_time, confirmed_at, entry_price (close of inversion bar), fvg_bottom, fvg_top,
     span_extreme.
     """
-    cols = ["fvg_row", "direction", "inversion_idx", "inversion_time", "confirmed_at",
-            "entry_price", "fvg_bottom", "fvg_top", "span_extreme"]
+    cols = [
+        "fvg_row",
+        "direction",
+        "inversion_idx",
+        "inversion_time",
+        "confirmed_at",
+        "entry_price",
+        "fvg_bottom",
+        "fvg_top",
+        "span_extreme",
+    ]
     if len(fvgs) == 0:
         return pd.DataFrame(columns=cols)
     bar_seconds = bar_seconds or infer_bar_seconds(df)
@@ -58,6 +69,17 @@ def detect_ifvgs(df: pd.DataFrame, fvgs: pd.DataFrame, bar_seconds: Optional[int
         ifvg_dir = -int(f.direction)
         span = slice(int(f.i1), j + 1)
         extreme = h[span].max() if ifvg_dir == -1 else l[span].min()
-        rows.append((k, ifvg_dir, j, df.index[j], df.index[j] + pd.Timedelta(seconds=bar_seconds),
-                     c[j], f.bottom, f.top, extreme))
+        rows.append(
+            (
+                k,
+                ifvg_dir,
+                j,
+                df.index[j],
+                df.index[j] + pd.Timedelta(seconds=bar_seconds),
+                c[j],
+                f.bottom,
+                f.top,
+                extreme,
+            )
+        )
     return pd.DataFrame(rows, columns=cols)

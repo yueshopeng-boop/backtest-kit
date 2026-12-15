@@ -1,4 +1,5 @@
 """Small trade-statistics helpers (R-multiple based)."""
+
 from __future__ import annotations
 
 from typing import Dict, Optional
@@ -33,5 +34,10 @@ def yearly_table(tr: pd.DataFrame, year_col: str = "year") -> pd.DataFrame:
     if tr is None or len(tr) == 0:
         return pd.DataFrame(columns=["trades", "win_rate_pct", "total_R"])
     g = tr.groupby(year_col)
-    return pd.DataFrame({"trades": g.size(), "win_rate_pct": (g["R"].apply(lambda s: (s > 0).mean()) * 100).round(1),
-                         "total_R": g["R"].sum().round(2)})
+    return pd.DataFrame(
+        {
+            "trades": g.size(),
+            "win_rate_pct": (g["R"].apply(lambda s: (s > 0).mean()) * 100).round(1),
+            "total_R": g["R"].sum().round(2),
+        }
+    )

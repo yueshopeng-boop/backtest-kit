@@ -1,18 +1,56 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "backtest-kit"
 version = "0.1.0"
-description = "Look-ahead-free bar backtest toolkit: FVG/IFVG/CRT/SMT detectors, ORB engine, session utilities, look-ahead self-checks"
+description = "Look-ahead-free bar backtesting toolkit with built-in lookahead self-checks (FVG/IFVG, CRT, SMT, ORB)"
 readme = "README.md"
-requires-python = ">=3.9"
-license = { text = "MIT" }
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "yueshopeng-boop" }]
+keywords = ["backtesting", "trading", "quant", "look-ahead-bias", "opening-range-breakout", "fair-value-gap"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+]
 dependencies = ["numpy>=1.24", "pandas>=2.0", "tzdata>=2023.3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.8"]
 
 [project.scripts]
 backtest-kit = "backtest_kit.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/yueshopeng-boop/backtest-kit"
+Repository = "https://github.com/yueshopeng-boop/backtest-kit"
+Changelog = "https://github.com/yueshopeng-boop/backtest-kit/blob/main/CHANGELOG.md"
+
 [tool.setuptools.packages.find]
 include = ["backtest_kit*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+src = ["backtest_kit", "tests", "examples", "docs"]
+
+[tool.ruff.lint]
+# E501: comments and docstrings may exceed the formatter width.
+# E702 / E741: one-line statements and short OHLC names inside the bar loop stay as written.
+# F401: unused imports are left alone so this config does not edit library logic.
+# E402: examples insert the repo root on sys.path before importing the package.
+select = ["E4", "E7", "E9", "F", "I"]
+ignore = ["E501", "E702", "E741", "F401", "E402"]
+
+[tool.ruff.format]
+quote-style = "double"

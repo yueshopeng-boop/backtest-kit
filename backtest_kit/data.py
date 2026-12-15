@@ -6,6 +6,7 @@ Conventions used everywhere in this package
 * A bar is only *known* once it has closed, i.e. at `index + bar_length`.
 * Columns: `open, high, low, close` (float) and optionally `volume`.
 """
+
 from __future__ import annotations
 
 import re
@@ -71,8 +72,10 @@ def load_ohlc(
     if price in ("auto",) and all(s is not None for s in plain):
         o, h, l, c = plain
     else:
+
         def side(kind: str):
             return [series(f"{n}{kind}", f"{kind}{n}") for n in OHLC]
+
         bid, ask = side("bid"), side("ask")
         p = "bid" if price == "auto" else price
         if p == "bid" and all(s is not None for s in bid):
@@ -86,8 +89,10 @@ def load_ohlc(
         else:
             raise ValueError(f"cannot find OHLC columns for price={price!r}; headers={list(raw.columns)}")
 
-    out = pd.DataFrame({"open": o.to_numpy(float), "high": h.to_numpy(float),
-                        "low": l.to_numpy(float), "close": c.to_numpy(float)}, index=pd.DatetimeIndex(ts, name="time"))
+    out = pd.DataFrame(
+        {"open": o.to_numpy(float), "high": h.to_numpy(float), "low": l.to_numpy(float), "close": c.to_numpy(float)},
+        index=pd.DatetimeIndex(ts, name="time"),
+    )
     vol = series("volume", "ticks", "totalticks", "tickvolume")
     if vol is not None:
         out["volume"] = vol.to_numpy(float)
@@ -144,8 +149,9 @@ def resample_ohlc(df: pd.DataFrame, rule: str, offset: str = "0min") -> pd.DataF
     return r.dropna(subset=["open"])
 
 
-def align_htf_to_ltf(ltf_index: pd.DatetimeIndex, htf: pd.DataFrame, htf_seconds: int,
-                     prefix: str = "htf_") -> pd.DataFrame:
+def align_htf_to_ltf(
+    ltf_index: pd.DatetimeIndex, htf: pd.DataFrame, htf_seconds: int, prefix: str = "htf_"
+) -> pd.DataFrame:
     """For every low-timeframe bar open time, return the latest **closed** HTF bar.
 
     A HTF bar opening at T with length L is visible to LTF bars opening at >= T+L.

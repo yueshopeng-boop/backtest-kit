@@ -1,9 +1,11 @@
 """Write the synthetic example datasets to examples/data/ (also writes a 200-row format sample).
 
-    python examples/make_synthetic_data.py
+python examples/make_synthetic_data.py
 """
-from _common import DATA_DIR, ensure_data
+
 from backtest_kit import load_ohlc
+
+from _common import DATA_DIR, ensure_data
 
 paths = ensure_data()
 df = load_ohlc(paths["m1"])

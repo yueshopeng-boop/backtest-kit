@@ -17,6 +17,7 @@ Timing: the setup is known at C2's close (`setup_known_at`); the outcome (`hit`:
 touch the target?) is known at C3's close (`outcome_known_at`). Never use `hit` to select
 setups.
 """
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -28,8 +29,9 @@ import pandas as pd
 from ..data import infer_bar_seconds
 
 
-def classify_crt(c1_high: float, c1_low: float, c2_high: float, c2_low: float,
-                 c2_close: float) -> Optional[Tuple[str, str]]:
+def classify_crt(
+    c1_high: float, c1_low: float, c2_high: float, c2_low: float, c2_close: float
+) -> Optional[Tuple[str, str]]:
     """Return (branch, target) with target in {"C2.high", "C2.low"}, or None (no setup)."""
     body_hi = c2_close > c1_high
     wick_hi = c2_high >= c1_high and not body_hi
@@ -59,8 +61,7 @@ def evaluate_crt(df: pd.DataFrame, bar_seconds: Optional[int] = None) -> pd.Data
     Returns columns: i1, i2, i3, t1, t2, t3, branch, target, hit, setup_known_at,
     outcome_known_at.
     """
-    cols = ["i1", "i2", "i3", "t1", "t2", "t3", "branch", "target", "hit",
-            "setup_known_at", "outcome_known_at"]
+    cols = ["i1", "i2", "i3", "t1", "t2", "t3", "branch", "target", "hit", "setup_known_at", "outcome_known_at"]
     if len(df) < 3:
         return pd.DataFrame(columns=cols)
     bs = pd.Timedelta(seconds=bar_seconds or infer_bar_seconds(df))
@@ -72,17 +73,32 @@ def evaluate_crt(df: pd.DataFrame, bar_seconds: Optional[int] = None) -> pd.Data
             continue
         branch, target = cls
         hit = bool(h[i + 2] >= h[i + 1]) if target == "C2.high" else bool(l[i + 2] <= l[i + 1])
-        rows.append((i, i + 1, i + 2, df.index[i], df.index[i + 1], df.index[i + 2], branch, target, hit,
-                     df.index[i + 1] + bs, df.index[i + 2] + bs))
+        rows.append(
+            (
+                i,
+                i + 1,
+                i + 2,
+                df.index[i],
+                df.index[i + 1],
+                df.index[i + 2],
+                branch,
+                target,
+                hit,
+                df.index[i + 1] + bs,
+                df.index[i + 2] + bs,
+            )
+        )
     return pd.DataFrame(rows, columns=cols)
 
 
 def summarize_crt(trades: pd.DataFrame) -> Dict[str, dict]:
     """Counts and hit rate overall and per branch."""
+
     def pack(t: pd.DataFrame) -> dict:
         n = len(t)
         w = int(t["hit"].sum()) if n else 0
         return {"n": n, "hits": w, "hit_rate_pct": round(100.0 * w / n, 2) if n else None}
+
     out = {"total": pack(trades)}
     for b, g in trades.groupby("branch"):
         out[str(b)] = pack(g)

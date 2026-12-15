@@ -28,6 +28,7 @@ candle_dir    direction = sign(last OR close - first OR open); enter at the firs
 
 All default parameter values are illustrative examples, not recommendations.
 """
+
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -45,21 +46,21 @@ MODES = ("classic", "second_break", "fail_flip", "candle_dir")
 @dataclass
 class OrbConfig:
     mode: str = "classic"
-    tz: str = "America/New_York"      # local clock used for OR window / cutoffs
-    or_start: str = "09:30"           # local HH:MM
+    tz: str = "America/New_York"  # local clock used for OR window / cutoffs
+    or_start: str = "09:30"  # local HH:MM
     or_minutes: int = 15
-    entry_cutoff: str = "13:00"       # no new signals at/after this local time
-    exit_time: str = "15:55"          # flatten at first bar at/after this local time
-    rr: float = 2.0                   # target = rr * risk
-    side: str = "both"                # both | long | short
-    slippage: float = 0.0             # adverse price units per fill
-    commission: float = 0.0           # per side, per 1 unit
-    point_value: float = 1.0          # money per 1.0 price move per unit
-    day_rollover_hour: int = 18       # local hour at which the next trading day starts
+    entry_cutoff: str = "13:00"  # no new signals at/after this local time
+    exit_time: str = "15:55"  # flatten at first bar at/after this local time
+    rr: float = 2.0  # target = rr * risk
+    side: str = "both"  # both | long | short
+    slippage: float = 0.0  # adverse price units per fill
+    commission: float = 0.0  # per side, per 1 unit
+    point_value: float = 1.0  # money per 1.0 price move per unit
+    day_rollover_hour: int = 18  # local hour at which the next trading day starts
     atr_period: int = 14
-    min_or_atr_pct: Optional[float] = None   # filter: OR width / prev-ATR * 100 >= this
-    max_or_atr_pct: Optional[float] = None   # filter: ... <= this
-    require_narrow_prev_day: bool = False    # prev day range < mean of prior 20 day ranges
+    min_or_atr_pct: Optional[float] = None  # filter: OR width / prev-ATR * 100 >= this
+    max_or_atr_pct: Optional[float] = None  # filter: ... <= this
+    require_narrow_prev_day: bool = False  # prev day range < mean of prior 20 day ranges
     name: str = ""
 
     def validate(self) -> None:
@@ -73,8 +74,11 @@ class OrbConfig:
 
 def daily_features(df: pd.DataFrame, tdate: np.ndarray, atr_period: int = 14) -> pd.DataFrame:
     """Per trading-day features, shifted so row D only contains information up to D-1."""
-    g = pd.DataFrame({"h": df["high"].to_numpy(), "l": df["low"].to_numpy(), "c": df["close"].to_numpy(),
-                      "d": tdate}).groupby("d", sort=True).agg(h=("h", "max"), l=("l", "min"), c=("c", "last"))
+    g = (
+        pd.DataFrame({"h": df["high"].to_numpy(), "l": df["low"].to_numpy(), "c": df["close"].to_numpy(), "d": tdate})
+        .groupby("d", sort=True)
+        .agg(h=("h", "max"), l=("l", "min"), c=("c", "last"))
+    )
     rng = g["h"] - g["l"]
     pc = g["c"].shift(1)
     tr = pd.concat([rng, (g["h"] - pc).abs(), (g["l"] - pc).abs()], axis=1).max(axis=1)
@@ -83,7 +87,7 @@ def daily_features(df: pd.DataFrame, tdate: np.ndarray, atr_period: int = 14) ->
     n = atr_period
     if len(tr) >= n:
         atr[n - 1] = tr.iloc[:n].mean()
-        for i in range(n, len(tr)):            # Wilder smoothing
+        for i in range(n, len(tr)):  # Wilder smoothing
             atr[i] = (atr[i - 1] * (n - 1) + tr.iloc[i]) / n
     out = pd.DataFrame(index=g.index)
     out["atr_prev"] = pd.Series(atr, index=g.index).shift(1)
@@ -155,7 +159,7 @@ def run_orb(df: pd.DataFrame, cfg: OrbConfig) -> pd.DataFrame:
         pos = 0
         entry = sl = tp = risk = np.nan
         sig_i = fill_i = -1
-        pending = None            # (dir, stop, target, risk, signal_idx)
+        pending = None  # (dir, stop, target, risk, signal_idx)
         traded = flips = 0
         first_dir = 0
         second_done = False
@@ -166,15 +170,34 @@ def run_orb(df: pd.DataFrame, cfg: OrbConfig) -> pd.DataFrame:
             d = pos
             R = (px - entry) * d / risk if risk > 0 else 0.0
             pnl = (px - entry) * d * cfg.point_value - 2 * cfg.commission
-            trades.append(dict(
-                name=cfg.name or cfg.mode, mode=cfg.mode, side="LONG" if d == 1 else "SHORT",
-                trade_date=str(ldate[sig_i]), year=int(loc[sig_i].year),
-                signal_idx=int(sig_i), entry_idx=int(fill_i), exit_idx=int(i),
-                known_idx=int(i if known is None else known),
-                signal_time=df.index[sig_i], entry_time=df.index[fill_i], exit_time=df.index[i],
-                or_high=orH, or_low=orL, or_atr_pct=float(atr_pct),
-                entry=float(entry), stop=float(sl), target=float(tp), exit=float(px), risk=float(risk),
-                R=float(R), pnl=float(pnl), reason=reason, is_flip=pos_is_flip))
+            trades.append(
+                dict(
+                    name=cfg.name or cfg.mode,
+                    mode=cfg.mode,
+                    side="LONG" if d == 1 else "SHORT",
+                    trade_date=str(ldate[sig_i]),
+                    year=int(loc[sig_i].year),
+                    signal_idx=int(sig_i),
+                    entry_idx=int(fill_i),
+                    exit_idx=int(i),
+                    known_idx=int(i if known is None else known),
+                    signal_time=df.index[sig_i],
+                    entry_time=df.index[fill_i],
+                    exit_time=df.index[i],
+                    or_high=orH,
+                    or_low=orL,
+                    or_atr_pct=float(atr_pct),
+                    entry=float(entry),
+                    stop=float(sl),
+                    target=float(tp),
+                    exit=float(px),
+                    risk=float(risk),
+                    R=float(R),
+                    pnl=float(pnl),
+                    reason=reason,
+                    is_flip=pos_is_flip,
+                )
+            )
             pos = 0
 
         def queue(d: int, stop: float, est: float, i: int) -> bool:
@@ -205,7 +228,8 @@ def run_orb(df: pd.DataFrame, cfg: OrbConfig) -> pd.DataFrame:
             # --- 2) manage the open position ---
             if pos != 0:
                 if (pos == 1 and o[i] <= sl) or (pos == -1 and o[i] >= sl):
-                    close_pos(i, o[i] - slip * pos, "SL"); just_stopped = True
+                    close_pos(i, o[i] - slip * pos, "SL")
+                    just_stopped = True
                 elif (pos == 1 and o[i] >= tp) or (pos == -1 and o[i] <= tp):
                     close_pos(i, o[i], "TP")
                 elif mod[i] >= exit_m:
@@ -213,13 +237,14 @@ def run_orb(df: pd.DataFrame, cfg: OrbConfig) -> pd.DataFrame:
                 else:
                     hit_sl = (l[i] <= sl) if pos == 1 else (h[i] >= sl)
                     hit_tp = (h[i] >= tp) if pos == 1 else (l[i] <= tp)
-                    if hit_sl:                      # stop wins ties
-                        close_pos(i, sl - slip * pos, "SL"); just_stopped = True
+                    if hit_sl:  # stop wins ties
+                        close_pos(i, sl - slip * pos, "SL")
+                        just_stopped = True
                     elif hit_tp:
                         close_pos(i, tp, "TP")
             # --- 3) fail-flip: reverse once after a stop-out (decided on this bar's close) ---
             if just_stopped and cfg.mode == "fail_flip" and flips == 0 and mod[i] < cut_m:
-                nd = -1 if trades[-1]["side"] == "LONG" else 1   # reverse the stopped trade
+                nd = -1 if trades[-1]["side"] == "LONG" else 1  # reverse the stopped trade
                 if queue(int(nd), orL if nd == 1 else orH, float(c[i]), i):
                     flips = 1
                     pos_is_flip = True
@@ -239,9 +264,11 @@ def run_orb(df: pd.DataFrame, cfg: OrbConfig) -> pd.DataFrame:
                     first_dir = 1 if b_up else (-1 if b_dn else 0)
                 elif traded == 0 and not second_done:
                     if first_dir == -1 and b_up and queue(1, orL, float(c[i]), i):
-                        traded = 1; second_done = True
+                        traded = 1
+                        second_done = True
                     elif first_dir == 1 and b_dn and queue(-1, orH, float(c[i]), i):
-                        traded = 1; second_done = True
+                        traded = 1
+                        second_done = True
         # --- end of day ---
         if pos != 0 and not last_group:
             close_pos(e - 1, float(c[e - 1]), "EOD", known=int(e))

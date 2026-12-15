@@ -7,6 +7,7 @@ Definition (three consecutive bars 1, 2, 3):
 The gap can only be *known* when bar 3 has **closed**, i.e. at `index[3] + bar_length`.
 `confirmed_at` carries that time; never use an FVG before it.
 """
+
 from __future__ import annotations
 
 from typing import Optional
@@ -35,11 +36,18 @@ def detect_fvgs(df: pd.DataFrame, bar_seconds: Optional[int] = None, min_size: f
     bottom = np.where(direction == 1, h[i1], h[i1 + 2])
     top = np.where(direction == 1, l[i1 + 2], l[i1])
     i3 = i1 + 2
-    out = pd.DataFrame({
-        "direction": direction, "bottom": bottom, "top": top, "i1": i1, "i3": i3,
-        "t1": df.index[i1], "t3": df.index[i3],
-        "confirmed_at": df.index[i3] + pd.Timedelta(seconds=bar_seconds),
-    })
+    out = pd.DataFrame(
+        {
+            "direction": direction,
+            "bottom": bottom,
+            "top": top,
+            "i1": i1,
+            "i3": i3,
+            "t1": df.index[i1],
+            "t3": df.index[i3],
+            "confirmed_at": df.index[i3] + pd.Timedelta(seconds=bar_seconds),
+        }
+    )
     if min_size > 0:
         out = out[(out["top"] - out["bottom"]) >= min_size].reset_index(drop=True)
     return out

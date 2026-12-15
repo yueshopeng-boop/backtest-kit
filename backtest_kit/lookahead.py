@@ -14,6 +14,7 @@ row must carry a `known_col` timestamp (when the row could first be known).
 Cut points are placed exactly at the bar where sampled events become known (event must
 be present) and one bar before (must be absent), plus random bars.
 """
+
 from __future__ import annotations
 
 from typing import Callable, Dict, List, Optional
@@ -44,13 +45,21 @@ def _poison(df: pd.DataFrame, k: int, rng: np.random.Generator) -> pd.DataFrame:
     out = df.copy()
     f = rng.uniform(0.5, 1.5, size=len(df) - k - 1)
     for col in ("open", "high", "low", "close"):
-        out.iloc[k + 1:, out.columns.get_loc(col)] = out[col].to_numpy()[k + 1:] * f
+        out.iloc[k + 1 :, out.columns.get_loc(col)] = out[col].to_numpy()[k + 1 :] * f
     return out
 
 
-def lookahead_check(fn: Callable[[pd.DataFrame], pd.DataFrame], df: pd.DataFrame, known_col: str,
-                    mode: str = "both", n_samples: int = 8, n_random: int = 3, seed: int = 0,
-                    bar_seconds: Optional[int] = None, compare_cols: Optional[List[str]] = None) -> Dict[str, object]:
+def lookahead_check(
+    fn: Callable[[pd.DataFrame], pd.DataFrame],
+    df: pd.DataFrame,
+    known_col: str,
+    mode: str = "both",
+    n_samples: int = 8,
+    n_random: int = 3,
+    seed: int = 0,
+    bar_seconds: Optional[int] = None,
+    compare_cols: Optional[List[str]] = None,
+) -> Dict[str, object]:
     """Run the truncation and/or poison test. Returns {ok, checked, failures, ...}."""
     bs = pd.Timedelta(seconds=bar_seconds or infer_bar_seconds(df))
     full = fn(df)
@@ -87,31 +96,37 @@ def lookahead_check(fn: Callable[[pd.DataFrame], pd.DataFrame], df: pd.DataFrame
 
 # ---- ready-made wrappers for the detectors / engines in this package ----------------
 
+
 def check_fvg(df: pd.DataFrame, **kw) -> Dict[str, object]:
     from .patterns import detect_fvgs
+
     bs = infer_bar_seconds(df)
     return lookahead_check(lambda d: detect_fvgs(d, bs), df, "confirmed_at", bar_seconds=bs, **kw)
 
 
 def check_ifvg(df: pd.DataFrame, **kw) -> Dict[str, object]:
     from .patterns import detect_fvgs, detect_ifvgs
+
     bs = infer_bar_seconds(df)
 
     def fn(d: pd.DataFrame) -> pd.DataFrame:
         f = detect_fvgs(d, bs)
         out = detect_ifvgs(d, f, bs)
         return out.drop(columns=["fvg_row"])
+
     return lookahead_check(fn, df, "confirmed_at", bar_seconds=bs, **kw)
 
 
 def check_crt(df: pd.DataFrame, **kw) -> Dict[str, object]:
     from .patterns import evaluate_crt
+
     bs = infer_bar_seconds(df)
     return lookahead_check(lambda d: evaluate_crt(d, bs), df, "outcome_known_at", bar_seconds=bs, **kw)
 
 
 def check_orb(df: pd.DataFrame, cfg, **kw) -> Dict[str, object]:
     from .orb import run_orb
+
     bs_s = infer_bar_seconds(df)
     bs = pd.Timedelta(seconds=bs_s)
 
@@ -122,4 +137,5 @@ def check_orb(df: pd.DataFrame, cfg, **kw) -> Dict[str, object]:
         else:
             tr["known_time"] = pd.Series(dtype="datetime64[ns, UTC]")
         return tr.drop(columns=["signal_idx", "entry_idx", "exit_idx", "known_idx"], errors="ignore")
+
     return lookahead_check(fn, df, "known_time", bar_seconds=bs_s, **kw)

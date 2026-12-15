@@ -1,9 +1,10 @@
 """Shared helper for the examples: make sure the synthetic data exists."""
-from pathlib import Path
+
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))          # allow running without installing the package
+sys.path.insert(0, str(ROOT))  # allow running without installing the package
 
 from backtest_kit.synthetic import generate_ohlc, generate_pair  # noqa: E402
 
@@ -20,7 +21,9 @@ def ensure_data() -> dict:
         "b_d1": DATA_DIR / "synthetic_pair_b_d1.csv",
     }
     if not paths["m1"].exists():
-        generate_ohlc(days=40, step_min=1, seed=7).to_csv(paths["m1"], index_label="time", date_format="%Y-%m-%dT%H:%M:%SZ")
+        generate_ohlc(days=40, step_min=1, seed=7).to_csv(
+            paths["m1"], index_label="time", date_format="%Y-%m-%dT%H:%M:%SZ"
+        )
     if not paths["a_d1"].exists():
         a, b = generate_pair(days=200, step_min=1440, seed=11)
         a.to_csv(paths["a_d1"], index_label="time", date_format="%Y-%m-%dT%H:%M:%SZ")

@@ -12,6 +12,7 @@ After C2 closes (setup known then):
         -> "hit" if either instrument's C2 also touched its own C1.high
 The outcome is evaluated within the same C2 bar (it is known at C2 close).
 """
+
 from __future__ import annotations
 
 from typing import Dict, Optional, Tuple
@@ -46,8 +47,14 @@ def align_pair(a: pd.DataFrame, b: pd.DataFrame, freq: str = "D") -> Tuple[pd.Da
     return aa, bb
 
 
-def evaluate_smt(a: pd.DataFrame, b: pd.DataFrame, freq: str = "D", label_a: str = "A",
-                 label_b: str = "B", bar_seconds: Optional[int] = None) -> pd.DataFrame:
+def evaluate_smt(
+    a: pd.DataFrame,
+    b: pd.DataFrame,
+    freq: str = "D",
+    label_a: str = "A",
+    label_b: str = "B",
+    bar_seconds: Optional[int] = None,
+) -> pd.DataFrame:
     """Return one row per divergence setup (columns: key, t_c2, branch, leader, hit, touches, known_at)."""
     aa, bb = align_pair(a, b, freq)
     bs = pd.Timedelta(seconds=bar_seconds or infer_bar_seconds(a))
@@ -57,14 +64,35 @@ def evaluate_smt(a: pd.DataFrame, b: pd.DataFrame, freq: str = "D", label_a: str
         a_hi, a_lo = ah[i + 1] >= ah[i], al[i + 1] <= al[i]
         b_hi, b_lo = bh[i + 1] >= bh[i], bl[i + 1] <= bl[i]
         t2 = aa.index[i + 1]
-        base = dict(key=aa["key"].iloc[i + 1], t_c2=t2, a_touch_high=a_hi, a_touch_low=a_lo,
-                    b_touch_high=b_hi, b_touch_low=b_lo, known_at=t2 + bs)
+        base = dict(
+            key=aa["key"].iloc[i + 1],
+            t_c2=t2,
+            a_touch_high=a_hi,
+            a_touch_low=a_lo,
+            b_touch_high=b_hi,
+            b_touch_low=b_lo,
+            known_at=t2 + bs,
+        )
         if a_hi != b_hi:
-            rows.append({**base, "branch": "high_div", "leader": label_a if a_hi else label_b, "hit": bool(a_lo or b_lo)})
+            rows.append(
+                {**base, "branch": "high_div", "leader": label_a if a_hi else label_b, "hit": bool(a_lo or b_lo)}
+            )
         if a_lo != b_lo:
-            rows.append({**base, "branch": "low_div", "leader": label_a if a_lo else label_b, "hit": bool(a_hi or b_hi)})
-    cols = ["key", "t_c2", "branch", "leader", "hit", "a_touch_high", "a_touch_low",
-            "b_touch_high", "b_touch_low", "known_at"]
+            rows.append(
+                {**base, "branch": "low_div", "leader": label_a if a_lo else label_b, "hit": bool(a_hi or b_hi)}
+            )
+    cols = [
+        "key",
+        "t_c2",
+        "branch",
+        "leader",
+        "hit",
+        "a_touch_high",
+        "a_touch_low",
+        "b_touch_high",
+        "b_touch_low",
+        "known_at",
+    ]
     return pd.DataFrame(rows, columns=cols)
 
 
@@ -73,6 +101,7 @@ def summarize_smt(trades: pd.DataFrame) -> Dict[str, dict]:
         n = len(t)
         w = int(t["hit"].sum()) if n else 0
         return {"n": n, "hits": w, "hit_rate_pct": round(100.0 * w / n, 2) if n else None}
+
     out = {"total": pack(trades)}
     for b, g in trades.groupby("branch"):
         out[str(b)] = pack(g)

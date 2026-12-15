@@ -3,6 +3,7 @@
 Input timestamps are UTC bar-open times. All session logic is done on the *local*
 wall clock of a configurable IANA timezone (DST aware), e.g. "America/New_York".
 """
+
 from __future__ import annotations
 
 from typing import Dict, Tuple
@@ -76,8 +77,9 @@ def range_pct(df: pd.DataFrame) -> pd.Series:
     return (df["high"] - df["low"]) / df["close"] * 100.0
 
 
-def session_volatility(df: pd.DataFrame, tz: str = "America/New_York",
-                       sessions: Dict[str, Tuple[int, int]] = EXAMPLE_SESSIONS) -> pd.DataFrame:
+def session_volatility(
+    df: pd.DataFrame, tz: str = "America/New_York", sessions: Dict[str, Tuple[int, int]] = EXAMPLE_SESSIONS
+) -> pd.DataFrame:
     """One row per (session_date, session): high, low, last close and
     `vol_pct = (max high - min low) / last close * 100`.
 
@@ -87,11 +89,24 @@ def session_volatility(df: pd.DataFrame, tz: str = "America/New_York",
     loc = to_local(df.index, tz)
     sess = assign_session(loc, sessions).to_numpy()
     sdate = session_date(loc, sessions)
-    t = pd.DataFrame({"session": sess, "session_date": sdate, "high": df["high"].to_numpy(),
-                      "low": df["low"].to_numpy(), "close": df["close"].to_numpy()}, index=df.index)
+    t = pd.DataFrame(
+        {
+            "session": sess,
+            "session_date": sdate,
+            "high": df["high"].to_numpy(),
+            "low": df["low"].to_numpy(),
+            "close": df["close"].to_numpy(),
+        },
+        index=df.index,
+    )
     t = t[t["session"].notna()]
     g = t.groupby(["session_date", "session"], sort=True)
-    out = g.agg(high=("high", "max"), low=("low", "min"), close=("close", "last"),
-                start=("high", lambda s: s.index[0]), bars=("high", "size")).reset_index()
+    out = g.agg(
+        high=("high", "max"),
+        low=("low", "min"),
+        close=("close", "last"),
+        start=("high", lambda s: s.index[0]),
+        bars=("high", "size"),
+    ).reset_index()
     out["vol_pct"] = (out["high"] - out["low"]) / out["close"] * 100.0
     return out
