@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "backtest-kit"
+version = "0.1.0"
+description = "Look-ahead-free bar backtest toolkit: FVG/IFVG/CRT/SMT detectors, ORB engine, session utilities, look-ahead self-checks"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = ["numpy>=1.24", "pandas>=2.0", "tzdata>=2023.3"]
+
+[project.scripts]
+backtest-kit = "backtest_kit.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["backtest_kit*"]

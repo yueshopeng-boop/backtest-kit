@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv*/
+venv/
+build/
+dist/
+.pytest_cache/
+
+# Never commit market data or results
+*.csv
+!examples/data/sample_format.csv
+*.parquet
+*.xz
+*.zip
+/data/
+/results/
+/output/
+trades_*
+*.html
+*.pdf
+*.pine
+.env
